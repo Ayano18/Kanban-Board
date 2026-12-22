@@ -1,0 +1,23 @@
+# OS files
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# IDE folders
+.vscode/
+.idea/
+*.swp
+
+# Logs
+*.log
+logs/
+
+# Dependencies (none are needed, but just in case)
+node_modules/
+
+# Temporary and scratch files
+tmp/
+scratch/
+*.tmp
+*.bak
+~$*

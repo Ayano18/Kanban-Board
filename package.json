@@ -1,0 +1,14 @@
+{
+  "name": "kanban-board-static",
+  "version": "1.0.0",
+  "private": true,
+  "description": "A sprint board that runs in the browser, with no backend or build step.",
+  "type": "module",
+  "license": "MIT",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "test": "node --test"
+  }
+}
