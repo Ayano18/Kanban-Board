@@ -1,6 +1,4 @@
-// Bounded undo/redo. Pure functions: each one returns a new history object.
-// Every stored state is a deep copy, so later changes to the caller's object
-// can never alter the past.
+// Undo and redo
 
 import { MAX_HISTORY } from './constants.js';
 
@@ -8,7 +6,6 @@ export function createHistory(present) {
   return { past: [], present: structuredClone(present), future: [] };
 }
 
-/** Records a new state and clears the redo branch. */
 export function push(history, next) {
   return {
     past: [...history.past, history.present].slice(-MAX_HISTORY),

@@ -1,5 +1,4 @@
-// Native drag and drop for cards, within and across columns. Listeners sit on
-// the board, so they keep working after every redraw.
+// Drag and drop
 
 export function initDragAndDrop(board, { onDrop }) {
   let draggedId = null;
@@ -18,7 +17,6 @@ export function initDragAndDrop(board, { onDrop }) {
     for (const card of board.querySelectorAll('.is-dragging')) card.classList.remove('is-dragging');
   }
 
-  /** The visible cards around the pointer, ignoring the dragged card. */
   function findNeighbours(column, pointerY) {
     const cards = [...column.querySelectorAll('.task-card')].filter((card) => card.dataset.taskId !== draggedId);
     const before = cards.find((card) => {
@@ -35,7 +33,7 @@ export function initDragAndDrop(board, { onDrop }) {
     draggedId = card.dataset.taskId;
     event.dataTransfer.effectAllowed = 'move';
     event.dataTransfer.setData('text/plain', card.querySelector('.task-title').textContent);
-    // Wait a frame so the drag image is not faded.
+    // wait a frame or the drag image gets faded too
     requestAnimationFrame(() => {
       if (draggedId) card.classList.add('is-dragging');
     });
@@ -66,7 +64,7 @@ export function initDragAndDrop(board, { onDrop }) {
     event.preventDefault();
     const { before, last } = findNeighbours(column, event.clientY);
     const taskId = draggedId;
-    // Clean up first: the redraw removes the card, so dragend may never reach the board.
+    // clean up here, dragend may not fire after the redraw
     cleanUp();
     onDrop(taskId, column.dataset.columnId, {
       beforeId: before?.dataset.taskId ?? null,

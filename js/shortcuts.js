@@ -1,5 +1,4 @@
-// Global keyboard shortcuts. They are ignored while typing, and while a
-// dialog or menu is open, where Bootstrap already handles Esc.
+// Keyboard shortcuts
 
 const isTyping = (target) =>
   target instanceof Element && (target.isContentEditable || target.closest('input, textarea, select') !== null);
@@ -24,8 +23,7 @@ export function initShortcuts(actions) {
     return plainKeys[key] ?? null;
   }
 
-  // Capturing on window runs before Bootstrap's document listener closes a menu
-  // on Esc, so the same key press does not also clear the filters.
+  // on window, so it runs before Bootstrap closes a menu on Esc
   window.addEventListener(
     'keydown',
     (event) => {

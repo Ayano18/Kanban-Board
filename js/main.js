@@ -1,5 +1,4 @@
-// Starts the app and owns the current board. Every change goes through
-// commit(): remember the old board for undo, save, then redraw.
+// App startup. Every board change goes through commit().
 
 import {
   addColumn,
@@ -63,14 +62,12 @@ let modals;
 
 const getBoard = () => history.present;
 
-/** randomUUID needs HTTPS or localhost, so opening the app over a LAN address uses the fallback. */
+// randomUUID only works on HTTPS or localhost
 const createId = () =>
   crypto.randomUUID?.() ??
   [...crypto.getRandomValues(new Uint8Array(16))].map((byte) => byte.toString(16).padStart(2, '0')).join('');
 
-// ---------------------------------------------------------------------------
 // State changes
-// ---------------------------------------------------------------------------
 
 function render() {
   const board = getBoard();
@@ -92,7 +89,7 @@ function render() {
 
 function saveAndRender() {
   showSaveWarning(!saveBoard(getBoard()));
-  // An Undo button in a message must only ever undo the change it describes.
+  // old Undo message no longer matches the last change
   dismissToast('undo');
   render();
 }
@@ -104,13 +101,11 @@ function commit(next, message) {
   if (message) announce(message);
 }
 
-/** Commits a change and offers Undo in a message. */
 function commitWithUndo(next, message) {
   commit(next);
   showToast(message, { key: 'undo', action: { label: 'Undo', onClick: undoChange } });
 }
 
-/** Runs an action started outside a dialog and reports a failure in a message. */
 function attempt(action) {
   try {
     action();
@@ -140,7 +135,6 @@ function changeFilters(changes) {
   announce(`${shown} of ${getBoard().tasks.length} tasks shown`);
 }
 
-/** Says so when a saved task cannot be seen because of the filters. */
 function warnIfHidden(taskId) {
   if (!filterTasks(getBoard(), filters, new Date()).some((task) => task.id === taskId)) {
     showToast('Task saved. It is hidden by the current filters.', {
@@ -149,9 +143,7 @@ function warnIfHidden(taskId) {
   }
 }
 
-// ---------------------------------------------------------------------------
 // Actions from the board
-// ---------------------------------------------------------------------------
 
 function placeTask(taskId, columnId, neighbours) {
   const board = getBoard();
@@ -196,9 +188,7 @@ const actions = {
   },
 };
 
-// ---------------------------------------------------------------------------
-// Actions from dialogs. Errors are shown inside the dialog.
-// ---------------------------------------------------------------------------
+// Actions from dialogs
 
 const handlers = {
   createTask(fields) {
@@ -229,9 +219,7 @@ const handlers = {
   },
 };
 
-// ---------------------------------------------------------------------------
 // Toolbar
-// ---------------------------------------------------------------------------
 
 async function copyStandup() {
   const text = buildStandup(getBoard(), new Date());
@@ -287,7 +275,7 @@ function initTheme() {
   const root = document.documentElement;
   if (!DESIGNS.some((design) => design.id === root.dataset.design)) root.dataset.design = DESIGNS[0].id;
   const getTheme = () => document.documentElement.dataset.bsTheme;
-  syncThemeButton(getTheme()); // The script in index.html has already applied it.
+  syncThemeButton(getTheme());
   byId('theme-toggle').addEventListener('click', () => {
     const next = getTheme() === 'dark' ? 'light' : 'dark';
     setTheme(next);
@@ -317,11 +305,9 @@ function initToolbar() {
   for (const [id, onClick] of Object.entries(buttons)) byId(id).addEventListener('click', onClick);
 }
 
-// ---------------------------------------------------------------------------
 // Startup
-// ---------------------------------------------------------------------------
 
-/** Loads the board another tab just saved, so this tab never overwrites it. */
+// another tab saved the board
 function handleStorageEvent(event) {
   if (event.key !== STORAGE_KEY || event.newValue === null) return;
   const result = parseStored(event.newValue);
@@ -358,7 +344,7 @@ function init() {
     redo: redoChange,
   });
   window.addEventListener('storage', handleStorageEvent);
-  // Due dates and time in column change overnight in a tab that stays open.
+  // refresh dates if the tab was left open overnight
   document.addEventListener('visibilitychange', () => {
     if (!document.hidden && localDayNumber(new Date()) !== renderedDay) render();
   });
@@ -366,7 +352,6 @@ function init() {
   render();
   if (loaded.status === 'empty') showSaveWarning(!saveBoard(initial));
   if (loaded.status === 'damaged') {
-    // The damaged data also stays in place until the first change is saved.
     showToast('Your saved board could not be read, so an empty board is open. Download the damaged copy to keep it.', {
       key: 'recovery',
       isError: true,

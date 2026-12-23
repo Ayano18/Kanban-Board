@@ -7,8 +7,7 @@
   <meta name="description" content="A sprint board that runs in the browser. It highlights overdue, blocked and stuck tasks and creates a standup summary.">
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect width='16' height='16' rx='3' fill='%23235f66'/%3E%3Cpath d='M3 3h3v10H3zM7 3h3v6H7zM11 3h2v8h-2z' fill='%23fff'/%3E%3C/svg%3E">
   <script>
-    // Runs before the first paint, so the chosen look never flashes.
-    // The keys match THEME_KEY and DESIGN_KEY in js/constants.js.
+    // set early to avoid a flash, keys match js/constants.js
     (() => {
       let theme = null;
       let design = null;
@@ -109,7 +108,7 @@
     <code>python -m http.server 8000</code>, then open <a href="http://localhost:8000">http://localhost:8000</a>.
   </div>
   <script>
-    // A plain script, because modules are what the browser blocks on file://.
+    // modules don't load on file://
     if (location.protocol === 'file:') document.getElementById('file-warning').hidden = false;
   </script>
 
@@ -211,7 +210,7 @@
     </div>
   </div>
 
-  <!-- Delete a column that has tasks -->
+  <!-- Delete column -->
   <div class="modal" id="delete-column-modal" tabindex="-1" aria-labelledby="delete-column-title" aria-hidden="true">
     <div class="modal-dialog">
       <form class="modal-content" id="delete-column-form">
@@ -320,7 +319,7 @@
     </div>
   </div>
 
-  <!-- Standup, shown when the clipboard is unavailable -->
+  <!-- Standup -->
   <div class="modal" id="standup-modal" tabindex="-1" aria-labelledby="standup-title" aria-hidden="true">
     <div class="modal-dialog">
       <div class="modal-content">

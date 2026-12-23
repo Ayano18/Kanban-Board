@@ -1,5 +1,4 @@
-// All dialogs. Save handlers throw an Error with a readable message when the
-// input is invalid, and the dialog shows that message and stays open.
+// Dialogs. Handlers throw to show an error and keep the dialog open.
 
 import { DEFAULT_PRIORITY, DESIGNS, LABELS, LIMITS, PRIORITIES } from '../constants.js';
 import {
@@ -44,7 +43,6 @@ function open(modalId, focusId) {
 
 const close = (modalId) => window.bootstrap.Modal.getInstance(byId(modalId))?.hide();
 
-/** Runs a save handler, then closes the dialog or shows what went wrong. */
 function attempt(modalId, save) {
   try {
     save();
@@ -62,7 +60,7 @@ function onSubmit(formId, modalId, save) {
   });
 }
 
-/** Date and number inputs report an empty value for incomplete input. */
+// a half-typed date has an empty value, so check badInput
 function readTypedInput(id, name) {
   const input = byId(id);
   if (input.validity.badInput) throw new Error(`${name} is incomplete or invalid.`);
@@ -72,7 +70,7 @@ function readTypedInput(id, name) {
 export function initModals({ getBoard, createId, readFile, handlers }) {
   for (const [id, max] of Object.entries(MAX_LENGTHS)) byId(id).maxLength = max;
 
-  // ----- Task -----
+  // Task
 
   let editingTaskId = null;
   let draft = { subtasks: [] };
@@ -146,7 +144,6 @@ export function initModals({ getBoard, createId, readFile, handlers }) {
     byId('subtask-progress').textContent = total ? `(${done}/${total})` : '';
   }
 
-  /** Adds typed subtask text. Returns false when there was nothing to add. */
   function addTypedSubtask() {
     const input = byId('subtask-input');
     if (!input.value.trim()) return false;
@@ -219,7 +216,7 @@ export function initModals({ getBoard, createId, readFile, handlers }) {
       handlers.createTask(fields);
       return;
     }
-    // Only changed fields are sent, so an edit made in another tab survives.
+    // only changed fields, another tab may have edited the rest
     const changes = Object.fromEntries(
       Object.entries(fields).filter(
         ([key, value]) => JSON.stringify(value) !== JSON.stringify(initialFields[key]),
@@ -228,7 +225,7 @@ export function initModals({ getBoard, createId, readFile, handlers }) {
     handlers.updateTask(editingTaskId, changes);
   });
 
-  // ----- Column -----
+  // Column
 
   let editingColumnId = null;
 
@@ -251,7 +248,7 @@ export function initModals({ getBoard, createId, readFile, handlers }) {
     }),
   );
 
-  // ----- Delete column -----
+  // Delete column
 
   let deletingColumnId = null;
 
@@ -283,7 +280,7 @@ export function initModals({ getBoard, createId, readFile, handlers }) {
     ),
   );
 
-  // ----- Sprint -----
+  // Sprint
 
   function openSprint() {
     const { sprint } = getBoard();
@@ -310,7 +307,7 @@ export function initModals({ getBoard, createId, readFile, handlers }) {
     }),
   );
 
-  // ----- Import -----
+  // Import
 
   let pendingImport = null;
 
@@ -332,7 +329,7 @@ export function initModals({ getBoard, createId, readFile, handlers }) {
     const [file] = event.target.files;
     if (!file) return;
     const result = await readFile(file);
-    if (event.target.files[0] !== file) return; // Another file was chosen meanwhile.
+    if (event.target.files[0] !== file) return; // picked another file
     if (!result.ok) {
       setError('import-modal', `${result.error} Your board has not changed.`);
       return;
@@ -347,9 +344,8 @@ export function initModals({ getBoard, createId, readFile, handlers }) {
     if (pendingImport) handlers.importBoard(pendingImport);
   });
 
-  // ----- Design -----
+  // Design
 
-  /** Previews carry the same attributes as the page, so they use each design's real colors. */
   function createDesignOption({ id, name, description }, theme) {
     const column = (cards) =>
       el('span', { class: 'preview-column' }, ...Array.from({ length: cards }, () => el('span', { class: 'preview-card' })));
@@ -379,7 +375,7 @@ export function initModals({ getBoard, createId, readFile, handlers }) {
 
   byId('design-options').addEventListener('change', (event) => handlers.chooseDesign(event.target.value));
 
-  // ----- Confirmation, standup and shortcuts -----
+  // Confirmation, standup and shortcuts
 
   let onConfirm = null;
 
@@ -414,7 +410,6 @@ export function initModals({ getBoard, createId, readFile, handlers }) {
     openStandup,
     openDesigns,
     openShortcuts: () => open('shortcuts-modal'),
-    /** Updates the open task form's column list after the board changed elsewhere. */
     refreshColumns: () => setOptions(byId('task-column'), columnOptions(getBoard().columns)),
   };
 }

@@ -1,4 +1,4 @@
-// Header, sprint summary, counts, filters, toasts and announcements.
+// Header, filters and messages
 
 import { DUE_STATUSES, LABELS, PRIORITIES } from '../constants.js';
 import { EMPTY_FILTERS } from '../boardState.js';
@@ -19,9 +19,7 @@ const describeFilter = (name, value) => {
   return name === 'priority' ? capitalize(value) : value;
 };
 
-// ---------------------------------------------------------------------------
 // Sprint and counts
-// ---------------------------------------------------------------------------
 
 export function renderSprint(sprint, progress, onEdit) {
   const container = byId('sprint');
@@ -86,9 +84,7 @@ export function renderStats({ visible, total, overdue, done, stuck, blocked }) {
   byId('stats').replaceChildren(...items.map((item) => el('li', {}, item)));
 }
 
-// ---------------------------------------------------------------------------
 // Filters
-// ---------------------------------------------------------------------------
 
 export function initFilters(onChange) {
   setOptions(byId('filter-priority'), [
@@ -148,15 +144,13 @@ export function renderFilters(filters, board, onChange) {
   if (hadFocus) (container.querySelector('button') ?? byId('filter-search')).focus();
 }
 
-// ---------------------------------------------------------------------------
 // Buttons
-// ---------------------------------------------------------------------------
 
 export function syncHistoryButtons({ undo, redo }) {
   const focused = document.activeElement;
   byId('undo').disabled = !undo;
   byId('redo').disabled = !redo;
-  // A button that turns disabled while focused would drop keyboard focus.
+  // disabling a focused button loses focus
   if (focused === byId('undo') && !undo) byId(redo ? 'redo' : 'new-task').focus();
   if (focused === byId('redo') && !redo) byId(undo ? 'undo' : 'new-task').focus();
 }
@@ -173,11 +167,9 @@ export const showSaveWarning = (isVisible) => {
   byId('save-warning').hidden = !isVisible;
 };
 
-// ---------------------------------------------------------------------------
 // Messages
-// ---------------------------------------------------------------------------
 
-/** Announces a change to screen readers without showing anything. */
+// screen readers only
 export const announce = (text) => {
   byId('live-region').textContent = text;
 };
@@ -189,7 +181,6 @@ export function dismissToast(key) {
   toast.remove();
 }
 
-/** Shows a message. A toast replaces an earlier one with the same key. */
 export function showToast(text, { key = 'message', isError = false, isLasting = false, action = null } = {}) {
   dismissToast(key);
   const toast = el(
@@ -222,7 +213,7 @@ export function showToast(text, { key = 'message', isError = false, isLasting = 
     ),
   );
   byId('toasts').append(toast);
-  // No fade: Bootstrap throws when a toast is removed while it is still animating.
+  // no fade, Bootstrap throws if a toast is removed mid-animation
   new window.bootstrap.Toast(toast, {
     animation: false,
     autohide: !isLasting,

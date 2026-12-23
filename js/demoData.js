@@ -1,4 +1,4 @@
-// Sample sprint shown on the first visit. Pure: every date is relative to now.
+// Sample board for the first visit
 
 import { createBoard, createTask, setSprint, toIsoDate, updateColumn } from './boardState.js';
 

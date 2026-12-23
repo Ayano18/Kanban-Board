@@ -1,4 +1,4 @@
-// Draws columns and cards.
+// Columns and cards
 
 import {
   classifyDueDate,
@@ -10,7 +10,7 @@ import {
 import { getDaysInColumn, isBlocked, isStuck } from '../insights.js';
 import { byId, capitalize, captureFocus, chip, el, icon, restoreFocus } from './dom.js';
 
-// Color marks what needs attention. Routine details stay gray.
+// only color what needs attention
 const PRIORITY_STYLE = {
   low: { iconName: 'chevron-down' },
   medium: { iconName: 'dash-lg' },
@@ -34,7 +34,7 @@ const menuItem = (label, iconName, onClick, props = {}) =>
   );
 const menuDivider = () => el('li', {}, el('hr', { class: 'dropdown-divider' }));
 
-/** The fixed strategy keeps menus from being clipped by the scrolling board. */
+// "fixed" or the scrolling board cuts off the menu
 function createMenu({ label, focusKey, className = '' }, items) {
   return el(
     'div',
@@ -120,7 +120,7 @@ function createCard(task, column, board, position, visibleCount, now, actions) {
     el(
       'div',
       { class: 'task-top' },
-      // A span, because Firefox does not start a drag from a button.
+      // not a <button>, Firefox can't drag from one
       el('span', {
         class: 'task-title',
         role: 'button',
@@ -220,7 +220,6 @@ function createColumn(column, index, board, visibleIds, isFiltered, now, actions
   );
 }
 
-/** Redraws the board, keeping scroll position and keyboard focus. */
 export function renderBoard({ board, visibleIds, isFiltered, now, actions }) {
   const container = byId('board');
   const focus = container.contains(document.activeElement) ? captureFocus() : null;

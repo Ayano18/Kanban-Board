@@ -1,4 +1,4 @@
-// Shared constants. Pure data only: no document or window access.
+// Settings and limits
 
 export const SCHEMA_VERSION = 2;
 
@@ -7,7 +7,7 @@ export const RECOVERY_KEY = 'kanban-board-static:recovery';
 export const THEME_KEY = 'kanban-board-static:theme';
 export const DESIGN_KEY = 'kanban-board-static:design';
 
-// Each ID matches a data-design block in css/designs.css. The first is the default.
+// ids match css/designs.css, first one is the default
 export const DESIGNS = Object.freeze([
   { id: 'default', name: 'Default', description: 'Neutral grays with color only where it matters.' },
   { id: 'minimal', name: 'Minimal', description: 'White background and thin lines.' },
@@ -19,7 +19,7 @@ export const DESIGNS = Object.freeze([
 export const MAX_HISTORY = 50;
 export const MAX_IMPORT_BYTES = 2 * 1024 * 1024;
 
-export const DEFAULT_WIP_LIMIT = null; // null means unlimited
+export const DEFAULT_WIP_LIMIT = null; // no limit
 export const MAX_WIP_LIMIT = 999;
 
 export const STUCK_DAYS = 3;

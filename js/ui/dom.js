@@ -1,12 +1,7 @@
-// Small DOM helpers. Text always goes through text nodes, so user input can
-// never be interpreted as HTML.
+// DOM helpers. Never use innerHTML here (XSS).
 
 export const byId = (id) => document.getElementById(id);
 
-/**
- * Creates an element. Props: class, text, dataset, on (event listeners), and
- * anything else as an attribute (true for a bare attribute, false or null to skip).
- */
 export function el(tag, props = {}, ...children) {
   const element = document.createElement(tag);
   for (const [key, value] of Object.entries(props)) {
@@ -27,7 +22,6 @@ export const icon = (name) => el('i', { class: `bi bi-${name}`, 'aria-hidden': '
 export const chip = (text, { color = '', iconName = null } = {}) =>
   el('span', { class: `chip ${color && `chip-${color}`}`.trim() }, iconName && icon(iconName), text);
 
-/** Fills a select with [value, label] pairs and keeps the choice when possible. */
 export function setOptions(select, pairs, value = select.value) {
   select.replaceChildren(...pairs.map(([id, label]) => el('option', { value: id, text: label })));
   select.value = pairs.some(([id]) => id === value) ? value : pairs[0]?.[0];
@@ -35,12 +29,7 @@ export function setOptions(select, pairs, value = select.value) {
 
 export const capitalize = (text) => text.charAt(0).toUpperCase() + text.slice(1);
 
-// ---------------------------------------------------------------------------
-// Focus. Redrawing replaces elements, so focus is remembered by a stable key
-// (data-focus-key) plus the column it was in.
-// ---------------------------------------------------------------------------
-
-/** Remembers the focused control, or its menu button when it is a menu item. */
+// redraws replace elements, so find the focused one again by its key
 export function captureFocus() {
   const active = document.activeElement;
   if (!active || active === document.body) return null;
@@ -56,7 +45,6 @@ export function captureFocus() {
 
 const findByKey = (key) => key && document.querySelector(`[data-focus-key="${CSS.escape(key)}"]`);
 
-/** Restores focus, falling back to the same column when the control is gone. */
 export function restoreFocus(saved) {
   if (!saved) return;
   const target =

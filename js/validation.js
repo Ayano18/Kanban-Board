@@ -1,5 +1,4 @@
-// Backup validation and schema upgrades. Pure functions only. Nothing here
-// changes the current board: a file is either fully valid or rejected.
+// Backup checks and upgrades
 
 import { isoToDayNumber } from './boardState.js';
 import {
@@ -16,11 +15,8 @@ function fail(message) {
   throw new Error(message);
 }
 
-// ---------------------------------------------------------------------------
 // Upgrades
-// ---------------------------------------------------------------------------
 
-/** Version 1 had no subtasks, WIP limits, sprint, blocked reason or done setting. */
 function upgradeFrom1(data) {
   const upgradeColumn = (column) =>
     isObject(column) ? { wipLimit: null, isDone: column.id === 'done', ...column } : column;
@@ -44,7 +40,6 @@ function upgradeFrom1(data) {
 
 const UPGRADES = { 1: upgradeFrom1 };
 
-/** Upgrades older data to the current schema version without changing the input. */
 export function migrate(data) {
   if (!isObject(data)) fail('This file is not a Kanban board backup.');
   let version = data.schemaVersion;
@@ -62,9 +57,7 @@ export function migrate(data) {
   return result;
 }
 
-// ---------------------------------------------------------------------------
 // Validation
-// ---------------------------------------------------------------------------
 
 function checkText(value, max, where, field, { required = false } = {}) {
   if (typeof value !== 'string') fail(`${where}: ${field} must be text.`);
@@ -177,10 +170,7 @@ function checkTask(task, index, seen, columnIds) {
   };
 }
 
-/**
- * Checks data in the current schema and returns a clean copy that contains
- * only known fields. Throws an Error with a readable message on any problem.
- */
+// returns a copy with known fields only
 export function validateBoard(data) {
   if (!isObject(data)) fail('This file is not a Kanban board backup.');
   if (data.schemaVersion !== SCHEMA_VERSION) fail('The schema version is not supported.');
@@ -200,12 +190,10 @@ export function validateBoard(data) {
 
 const describeSize = (bytes) => `${Math.round((bytes / (1024 * 1024)) * 10) / 10} MB`;
 
-/** Readable error for an oversized file, or null when the size is fine. */
 export function getSizeError(bytes, maxBytes = MAX_IMPORT_BYTES) {
   return bytes > maxBytes ? `This file is too large. The limit is ${describeSize(maxBytes)}.` : null;
 }
 
-/** Parses, upgrades and validates backup text. Never throws. */
 export function parseBackup(text, { maxBytes = MAX_IMPORT_BYTES } = {}) {
   try {
     if (typeof text !== 'string' || !text.trim()) fail('This file is empty.');

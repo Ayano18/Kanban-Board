@@ -1,5 +1,4 @@
-// Browser storage, downloads and file reading. Every localStorage call is
-// guarded, because it can be full, blocked or unavailable in private windows.
+// Saving, downloads and file reading
 
 import { DESIGN_KEY, RECOVERY_KEY, STORAGE_KEY, THEME_KEY } from './constants.js';
 import { toIsoDate } from './boardState.js';
@@ -22,13 +21,9 @@ function write(key, value) {
   }
 }
 
-/** Parses stored text. The import size limit does not apply to saved data. */
+// no size limit for saved data
 export const parseStored = (text) => parseBackup(text, { maxBytes: Infinity });
 
-/**
- * Loads the saved board. Returns { status: 'empty' }, { status: 'ok', board }
- * or { status: 'damaged', raw }. Damaged data is copied to a recovery key.
- */
 export function loadBoard() {
   const raw = read(STORAGE_KEY);
   if (raw === null) return { status: 'empty' };
@@ -38,7 +33,6 @@ export function loadBoard() {
   return { status: 'damaged', raw };
 }
 
-/** Returns false when the board could not be saved. */
 export const saveBoard = (board) => write(STORAGE_KEY, JSON.stringify(board));
 
 export const loadTheme = () => read(THEME_KEY);
@@ -63,10 +57,9 @@ function download(text, type, name, extension) {
 export const downloadJson = (text, name = 'kanban-backup') =>
   download(text, 'application/json', name, 'json');
 
-// The byte order mark makes Excel read accented characters correctly.
+// BOM so Excel shows accents correctly
 export const downloadCsv = (text) => download(`\uFEFF${text}`, 'text/csv;charset=utf-8', 'kanban-tasks', 'csv');
 
-/** Reads and checks a backup file. Returns { ok, board } or { ok, error }. */
 export async function readBackupFile(file) {
   const sizeError = getSizeError(file.size);
   if (sizeError) return { ok: false, error: sizeError };

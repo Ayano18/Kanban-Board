@@ -1,6 +1,4 @@
-// Board rules. Pure functions only: every change returns a new board, and the
-// same board reference is returned when nothing changed. IDs and the current
-// time are passed in, which keeps results predictable in tests.
+// Board logic, no DOM. Returns the same board if nothing changed.
 
 import {
   DEFAULT_COLUMNS,
@@ -12,19 +10,11 @@ import {
   SCHEMA_VERSION,
 } from './constants.js';
 
-// ---------------------------------------------------------------------------
-// Local calendar dates
-//
-// "YYYY-MM-DD" strings are never handed to new Date(string), because that
-// parses them as UTC midnight and shifts the day in western time zones.
-// Days are compared as whole day numbers built from calendar parts, which is
-// also unaffected by daylight saving changes.
-// ---------------------------------------------------------------------------
+// Dates. new Date('YYYY-MM-DD') is UTC and can be a day off, so parse by hand.
 
 const MS_PER_DAY = 86_400_000;
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 
-/** Day number of an ISO date, or null when it is not a real YYYY-MM-DD date. */
 export function isoToDayNumber(iso) {
   const match = typeof iso === 'string' ? /^(\d{4})-(\d{2})-(\d{2})$/.exec(iso) : null;
   if (!match) return null;
@@ -35,17 +25,14 @@ export function isoToDayNumber(iso) {
   return isReal ? utc.getTime() / MS_PER_DAY : null;
 }
 
-/** Day number of a Date, using the user's local calendar day. */
 export function localDayNumber(date) {
   return Date.UTC(date.getFullYear(), date.getMonth(), date.getDate()) / MS_PER_DAY;
 }
 
-/** Local calendar date as YYYY-MM-DD, optionally shifted by whole days. */
 export function toIsoDate(date, offsetDays = 0) {
   return new Date((localDayNumber(date) + offsetDays) * MS_PER_DAY).toISOString().slice(0, 10);
 }
 
-/** Short display date such as "Dec 23", with the year when it is not this year. */
 export function formatIsoDate(iso, now) {
   if (isoToDayNumber(iso) === null) return '';
   const [year, month, day] = iso.split('-').map(Number);
@@ -53,7 +40,6 @@ export function formatIsoDate(iso, now) {
   return year === now.getFullYear() ? short : `${short}, ${year}`;
 }
 
-/** Returns done, none, overdue, today, soon (within 3 days) or later. */
 export function classifyDueDate(dueDate, { now, isDone = false }) {
   if (isDone) return 'done';
   const due = isoToDayNumber(dueDate);
@@ -64,9 +50,7 @@ export function classifyDueDate(dueDate, { now, isDone = false }) {
   return difference <= DUE_SOON_DAYS ? 'soon' : 'later';
 }
 
-// ---------------------------------------------------------------------------
 // Input checks
-// ---------------------------------------------------------------------------
 
 function requireText(value, max, name) {
   const text = String(value ?? '').trim();
@@ -124,9 +108,7 @@ function cleanTaskFields(input) {
 
 const isSame = (a, b) => JSON.stringify(a) === JSON.stringify(b);
 
-// ---------------------------------------------------------------------------
 // Lookups
-// ---------------------------------------------------------------------------
 
 export function createBoard() {
   return {
@@ -159,9 +141,7 @@ function requireColumn(board, columnId) {
   return column;
 }
 
-// ---------------------------------------------------------------------------
 // Tasks
-// ---------------------------------------------------------------------------
 
 export function createTask(board, input, { id, now }) {
   if (board.tasks.length >= LIMITS.tasks) {
@@ -187,7 +167,6 @@ export function createTask(board, input, { id, now }) {
   return { ...board, tasks: [...board.tasks, task] };
 }
 
-/** Applies only the given fields. A new columnId moves the task to that column's end. */
 export function updateTask(board, taskId, changes, { now }) {
   const task = requireTask(board, taskId);
   const fields = cleanTaskFields(changes);
@@ -209,11 +188,7 @@ export function deleteTask(board, taskId) {
   return { ...board, tasks: board.tasks.filter((task) => task.id !== taskId) };
 }
 
-/**
- * Moves a task to a position in a column. The index counts the column's other
- * tasks and is clamped to the valid range. Reordering inside a column keeps
- * enteredColumnAt, so it never resets how long a task has been there.
- */
+// index doesn't count the moved task itself
 export function moveTask(board, taskId, columnId, index, { now }) {
   const task = requireTask(board, taskId);
   requireColumn(board, columnId);
@@ -239,11 +214,7 @@ export function moveTask(board, taskId, columnId, index, { now }) {
   return { ...board, tasks: [...others.slice(0, insertAt), moved, ...others.slice(insertAt)] };
 }
 
-/**
- * Converts a drop next to a visible card into a real column index, so cards
- * hidden by a filter keep their order. Pass the visible card below the drop
- * point (beforeId), or the one above it (afterId) when dropping at the end.
- */
+// keeps hidden cards in order when a filter is on
 export function resolveDropIndex(board, taskId, columnId, { beforeId = null, afterId = null }) {
   const siblings = getColumnTasks(board, columnId).filter((task) => task.id !== taskId);
   const before = siblings.findIndex((task) => task.id === beforeId);
@@ -252,10 +223,7 @@ export function resolveDropIndex(board, taskId, columnId, { beforeId = null, aft
   return after !== -1 ? after + 1 : siblings.length;
 }
 
-// ---------------------------------------------------------------------------
-// Subtasks. These take and return a task, so the task form can edit a draft
-// and save everything as one undo step.
-// ---------------------------------------------------------------------------
+// Subtasks
 
 export function addSubtask(task, text, { id }) {
   if (task.subtasks.length >= LIMITS.subtasksPerTask) {
@@ -282,9 +250,7 @@ export function getSubtaskProgress(task) {
   return { done: task.subtasks.filter((item) => item.done).length, total: task.subtasks.length };
 }
 
-// ---------------------------------------------------------------------------
 // Columns
-// ---------------------------------------------------------------------------
 
 export function addColumn(board, { name, wipLimit = null, isDone = false }, { id }) {
   if (board.columns.length >= LIMITS.columns) {
@@ -314,7 +280,6 @@ export function updateColumn(board, columnId, changes) {
   };
 }
 
-/** Moves a column left (negative offset) or right, stopping at the edges. */
 export function moveColumn(board, columnId, offset) {
   const column = requireColumn(board, columnId);
   const from = board.columns.indexOf(column);
@@ -325,10 +290,6 @@ export function moveColumn(board, columnId, offset) {
   return { ...board, columns };
 }
 
-/**
- * Deletes a column. A column with tasks needs an explicit choice: moveTasksTo
- * (a column ID) or deleteTasks: true.
- */
 export function deleteColumn(board, columnId, { moveTasksTo = null, deleteTasks = false, now } = {}) {
   requireColumn(board, columnId);
   if (board.columns.length === 1) throw new Error('A board needs at least one column.');
@@ -356,14 +317,12 @@ export function deleteColumn(board, columnId, { moveTasksTo = null, deleteTasks 
   return { ...board, columns, tasks: remaining };
 }
 
-/** True only above the limit: 3 of 3 is fine, 4 of 3 is exceeded. */
+// 3 of 3 is fine, 4 of 3 is over
 export function isWipExceeded(column, taskCount) {
   return column.wipLimit !== null && taskCount > column.wipLimit;
 }
 
-// ---------------------------------------------------------------------------
 // Sprint
-// ---------------------------------------------------------------------------
 
 export function setSprint(board, sprint) {
   if (sprint === null) return board.sprint === null ? board : { ...board, sprint: null };
@@ -378,16 +337,13 @@ export function setSprint(board, sprint) {
   return isSame(next, board.sprint) ? board : { ...board, sprint: next };
 }
 
-// ---------------------------------------------------------------------------
 // Filters and counts
-// ---------------------------------------------------------------------------
 
 export const EMPTY_FILTERS = Object.freeze({ search: '', priority: '', label: '', due: '' });
 
 export const hasActiveFilters = (filters) =>
   Object.values(filters).some((value) => value.trim() !== '');
 
-/** Tasks matching every active filter. Search covers title, description, labels and subtasks. */
 export function filterTasks(board, filters, now) {
   const { search, priority, label, due } = { ...EMPTY_FILTERS, ...filters };
   const words = search.toLowerCase().split(/\s+/).filter(Boolean);

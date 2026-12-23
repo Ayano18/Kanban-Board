@@ -1,5 +1,4 @@
-// "What needs attention" logic: time in column, stuck and blocked tasks,
-// sprint progress and the standup summary. Pure functions only.
+// Stuck, blocked, sprint progress and standup
 
 import { STUCK_DAYS } from './constants.js';
 import {
@@ -14,12 +13,10 @@ import {
 
 const plural = (count, word) => `${count} ${word}${count === 1 ? '' : 's'}`;
 
-/** Whole local calendar days since the task entered its current column. */
 export function getDaysInColumn(task, now) {
   return Math.max(0, localDayNumber(now) - localDayNumber(new Date(task.enteredColumnAt)));
 }
 
-/** In progress means past the first column and not in a done column. */
 function isInProgress(board, task) {
   return task.columnId !== board.columns[0].id && !isTaskDone(board, task);
 }
@@ -46,7 +43,6 @@ function describeSprintTime(untilStart, untilEnd) {
   return untilEnd === -1 ? 'Ended yesterday' : `Ended ${-untilEnd} days ago`;
 }
 
-/** Progress across every task on the board, or null when there is no sprint. */
 export function getSprintProgress(board, now) {
   if (!board.sprint) return null;
   const today = localDayNumber(now);
@@ -68,7 +64,7 @@ export function getSprintProgress(board, now) {
   };
 }
 
-/** Days back to the previous working day: Friday when today is Saturday to Monday. */
+// Friday if today is Sat, Sun or Mon
 function daysToPreviousWorkday(now) {
   const weekday = now.getDay();
   if (weekday === 1) return 3;
@@ -76,7 +72,6 @@ function daysToPreviousWorkday(now) {
   return 1;
 }
 
-/** Plain-text standup, ready to paste into a chat. */
 export function buildStandup(board, now) {
   const oneLine = (text) => text.replace(/\s+/g, ' ').trim();
   const sinceOffset = daysToPreviousWorkday(now);

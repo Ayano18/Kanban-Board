@@ -1,9 +1,8 @@
-// CSV formatting. Pure functions only.
+// CSV export
 
 import { getColumnTasks, getSubtaskProgress } from './boardState.js';
 
-// Completed and total subtasks are separate columns because spreadsheets turn
-// a value such as "2/5" into a date.
+// done and total are split because Excel reads "2/5" as a date
 const HEADERS = [
   'Column',
   'Title',
@@ -18,17 +17,13 @@ const HEADERS = [
   'Updated',
 ];
 
-/**
- * Formats one CSV cell. Text that a spreadsheet could run as a formula gets a
- * leading apostrophe. Commas, quotes and line breaks are quoted.
- */
+// the leading ' stops formula injection
 export function escapeCell(value) {
   let text = String(value ?? '');
   if (/^[=+\-@\t\r]/.test(text)) text = `'${text}`;
   return /[",\r\n]/.test(text) ? `"${text.replaceAll('"', '""')}"` : text;
 }
 
-/** All tasks as CSV, in board order. */
 export function tasksToCsv(board) {
   const rows = board.columns.flatMap((column) =>
     getColumnTasks(board, column.id).map((task) => {
